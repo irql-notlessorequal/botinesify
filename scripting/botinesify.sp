@@ -2,7 +2,7 @@
  * Botinesify
  * We love information stream overload
  * 
- * Original map and concept by Norfolk
+ * Original maps and concept by Norfolk
  * (https://tf2maps.net/members/norfolk.17522/)
  */
 /**
@@ -518,6 +518,39 @@ static char iconListEx[][] = {
     "ico_notify_highfive"
 };
 
+static char convars[][] = {
+    "sv_cheats",
+    "sv_gravity",
+    "sv_accelerate",
+    "sv_airaccelerate",
+    "mp_timelimit",
+    "host_timescale"
+}
+
+static char tips[][] = {
+    "Get Botines Bucks by killing enemies, getting achievements, and completing objectives.",
+    "Killing an enemy gamer awards you $100. Is it worth it? Heck yeah!",
+    "Visit the shopping area outside of spawn to buy new goods!",
+    "Please don't procrastinate. Once again. Damn it.",
+    "Depleting an enemy gamer's health to zero tends to result in death. Excellent!",
+    "Have fun!",
+    "The currency here in Botines V isn't dollars or credits, it's Botines Bucks. Cool!",
+    "Say 'I LOVE BOTINES!' in chat and receive a free achievement. Epic!",
+    "There are 115 achievements and 3 milestones to collect! Can you achieve them all?", //TODO: UPDatTE
+    "Head down to the Beach Zone to hangout and relax! It's recently been renovated!",
+    "There are many secrets to discover. Keep an eye out!",
+    "You can change the size of certain body parts in the shopping area. Be warned, you lose the changes when you die!",
+    "You can purchase upgrades in the shopping area. Be warned, you lose the upgrades when you die!",
+    "Want a friend to back you up? Purchase a buddy who will always agree with you in the shopping area!",
+    "You are now breathing manually. Awesome!!",
+    "The fastest way to make a sequel is to directly copy the previous one and start from there. Wowee!",
+    "Can't see that sweet green cash on your HUD? That's a custom HUD issue!",
+    "Need a great meal and a place to hang? Visit Applebee's in the shopping area, proud sponsor of Botines five years in a row!",
+    "Say !ach in chat to get a list of all your epic achievements!",
+    "Roll the Dice by saying !rtd in chat. What will you roll?",
+    "What time is it? Time for you to say !time in chat and check!"
+};
+
 Handle timer = INVALID_HANDLE;
 
 public Plugin myinfo =
@@ -525,7 +558,7 @@ public Plugin myinfo =
     name = "Botinesify",
     author = "IRQL_NOT_LESS_OR_EQUAL",
     description = "Inspired by the Botines TF2 Maps by norfolk",
-    version = "2026.04.12",
+    version = "2026.05.26",
     url = "https://github.com/irql-notlessorequal/Botinesify"
 };
 
@@ -543,25 +576,43 @@ public void OnPluginEnd()
 public Action OnTimerEvent(int handle, any data)
 {
     static int previous;
-    int rng = MalletGetRandomInt(0, 100) % 5;
+    int rng = MalletGetRandomInt(0, 100);
 
     if (previous == rng)
         return Plugin_Continue;
 
     /* Garbage. */
-    if (rng == 1)
+    if (rng == 0)
         ChaosAnnouncer();
-    else if (rng == 3)
+    else if (rng == 10)
+        ChaosSummon();
+    else if (rng == 20)
         ChaosMessage();
-    else
-        RuinKillFeed();
+    else if (rng == 30)
+        ChaosPartyChat();
+    else if (rng == 40)
+        ChaosReplay();
+    else if (rng == 50)
+        ChaosAchievement();
+    else if (rng == 60)
+        ChaosFakeConVar();
+    else if (rng == 70)
+        ChaosCartProgress();
+    else if (rng == 80)
+        ChaosCartSpeed();
+    else if (rng == 90)
+        ChaosMvMBuyback();
+    else if (rng == 100)
+        ChaosSpyDisguise();
+        
+    /* Always do this. */
+    RuinKillFeed();
 
     previous = rng;
     return Plugin_Continue;
 }
 
-void
-ChaosAnnouncer()
+void ChaosAnnouncer()
 {
     char voline[64];
     Format(voline, sizeof(voline), "%s", AnnouncerVO[MalletGetRandomInt(0, sizeof(AnnouncerVO) - 1)]);
@@ -576,6 +627,264 @@ ChaosAnnouncer()
     }
 }
 
+void ChaosSummon()
+{
+    Event fake;
+
+    switch (MalletGetRandomInt(0, 10))
+    {
+        case 0:
+            fake = CreateEvent("pumpkin_lord_summoned", true);
+        case 3:
+            fake = CreateEvent("pumpkin_lord_killed", true);
+        case 5:
+            fake = CreateEvent("merasmus_summoned", true);
+        case 7:
+            fake = CreateEvent("merasmus_killed", true);
+        case 9:
+            fake = CreateEvent("eyeball_boss_summoned", true);
+        case 10:
+            fake = CreateEvent("eyeball_boss_killed", true);
+        default: return;
+    }
+
+    fake.SetInt("level", MalletGetRandomInt(1, (2 << 31)));
+
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsClientInGame(client) && !IsFakeClient(client))
+        {
+            fake.FireToClient(client);
+        }
+    }
+}
+
+void ChaosPartyChat()
+{
+    Event fake = CreateEvent("party_chat", true);
+    fake.SetString("steamid", "");
+    fake.SetString("text", tips[MalletGetRandomInt(0, sizeof(tips) - 1)]);
+    fake.SetInt("type", 1);
+
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsClientInGame(client) && !IsFakeClient(client))
+        {
+            fake.FireToClient(client);
+        }
+    }
+}
+
+void ChaosReplay()
+{
+    static const char time_unit[][] = {
+        "seconds","minutes","hours","seconds","minutes","days","weeks",
+        "months","years","seconds","minutes","seconds","minutes","decades"
+    };
+
+    static const char action_word[][] = {
+        "destroyed","captured","trolled","stole","zapped","created","blocked",
+        "replayed","parlayed","visited","absconded","bit","deconstructed","sold",
+        "attacked","shot","hit","broke","reimagined","photographed","decompleted",
+        "rejected","verified","smacked","cancelled","ate","pushed","drew power from",
+        "doted upon","thought about","befriended","betrayed","spammed"
+    };
+
+    char errorMessage[512];
+
+    if (MalletGetRandomInt(0, 8) < 1)
+    {
+        int newlines = MalletGetRandomInt(1, 40);
+        for (int i = 0; i < newlines; i++)
+            StrCat(errorMessage, sizeof(errorMessage), "\n");
+    }
+
+    if (MalletGetRandomInt(0, 11) < 1)
+    {
+        ArrayList playerList = new ArrayList();
+        for (int i = 1; i <= MaxClients; i++)
+            if (IsClientInGame(i)) playerList.Push(i);
+
+        int victim = playerList.Get(MalletGetRandomInt(0, playerList.Length - 1));
+        delete playerList;
+
+        char name[MAX_NAME_LENGTH];
+        GetClientName(victim, name, sizeof(name));
+        Format(errorMessage, sizeof(errorMessage),
+            "%sOFFICIAL BOTINES V REPLAY:\n You know what you did, %s. Botines V remembers. We all do.",
+            errorMessage, name);
+    }
+    else
+    {
+        char obj[64];
+        Format(obj, sizeof(obj), "%s", objectiveWord[MalletGetRandomInt(0, sizeof(objectiveWord) - 1)]);
+
+        Format(errorMessage, sizeof(errorMessage),
+            "%sOFFICIAL BOTINES V REPLAY:\nDo you remember? %i %s ago, you %s the enemy's %s!",
+            errorMessage,
+            MalletGetRandomInt(2, 199),
+            time_unit[MalletGetRandomInt(0, sizeof(time_unit) - 1)],
+            action_word[MalletGetRandomInt(0, sizeof(action_word) - 1)],
+            obj);
+    }
+
+    Event fake = CreateEvent("replay_servererror", true);
+    fake.SetString("error", errorMessage);
+
+    for (int i = 1; i <= MaxClients; i++)
+    {
+        if (IsClientInGame(i) && !IsFakeClient(i))
+        {
+            fake.FireToClient(i);
+        }
+    }
+        
+    fake.Cancel();
+}
+
+void ChaosAchievement()
+{
+    static const int ACHIEVMENT_RANGES[][] = {
+        {127, 142},
+        {145, 145},
+        {150, 150},
+        {152, 152},
+        {154, 156},
+        {1001, 1038},
+        {1101, 1138},
+        {1201, 1238},
+        {1301, 1338},
+        {1401, 1439},
+        {1501, 1539},
+        {1601, 1639},
+        {1701, 1737},
+        {1801, 1838},
+        {1901, 1921},
+        {2001, 2008},
+        {2101, 2101},
+        {2201, 2212},
+        {2301, 2335},
+        {2401, 2412}
+    };
+
+    int client;
+    int achievement;
+    int ranges[2];
+
+    do
+    {
+        client = MalletGetRandomInt(1, MaxClients);
+    } while (!IsClientInGame(client));
+
+    achievement = MalletGetRandomInt(0, sizeof(ACHIEVMENT_RANGES) - 1);
+    ranges      = ACHIEVMENT_RANGES[achievement];
+
+    if (ranges[0] == ranges[1])
+        achievement = ranges[0];
+    else
+        achievement = MalletGetRandomInt(ranges[0], ranges[1]);
+
+    Event fake = CreateEvent("achievement_earned", true);
+    
+    fake.SetInt("player",      GetClientUserId(client));
+    fake.SetInt("achievement", achievement);
+
+    for (int i = 1; i <= MaxClients; i++)
+    {
+        if (IsClientInGame(i) && !IsFakeClient(i))
+        {
+            fake.FireToClient(i);
+        }
+    }
+}
+
+void ChaosFakeConVar()
+{
+    Event fake = CreateEvent("server_cvar", true);
+
+    char val[8];
+    Format(val, 8, "%d", MalletGetRand32());
+
+    fake.SetString("cvarname", convars[MalletGetRandomInt(0, sizeof(convars) - 1)]);
+    fake.SetString("cvarvalue", val);
+    
+    for (int i = 1; i <= MaxClients; i++)
+    {
+        if (IsClientInGame(i) && !IsFakeClient(i))
+        {
+            fake.FireToClient(i);
+        }
+    }
+}
+
+void ChaosCartProgress()
+{
+    Event fake = CreateEvent("escort_progress", true);
+
+    fake.SetFloat("progress", view_as<float>(MalletGetRandomFloat(true)));
+
+    for (int i = 1; i <= MaxClients; i++)
+    {
+        if (IsClientInGame(i) && !IsFakeClient(i))
+        {
+            fake.FireToClient(i);
+        }
+    }
+}
+
+void ChaosCartSpeed()
+{
+    Event fake = CreateEvent("escort_speed", true);
+
+    fake.SetInt("speed",   MalletGetRandomInt(1, 100));
+    fake.SetInt("players", MalletGetRandomInt(1, MaxClients));
+
+    for (int i = 1; i <= MaxClients; i++)
+    {
+        if (IsClientInGame(i) && !IsFakeClient(i))
+        {
+            fake.FireToClient(i);
+        }
+    }
+}
+
+void ChaosMvMBuyback()
+{
+    int client;
+    Event fake = CreateEvent("player_buyback", true);
+
+    do
+    {
+        client = MalletGetRandomInt(1, MaxClients);
+    } while (!IsClientInGame(client));
+
+    fake.SetInt("player", GetClientUserId(client));
+    fake.SetInt("cost",   MalletGetRand32());
+
+    for (int i = 1; i <= MaxClients; i++)
+    {
+        if (IsClientInGame(i) && !IsFakeClient(i))
+        {
+            fake.FireToClient(i);
+        }
+    }
+}
+
+void ChaosSpyDisguise()
+{
+    Event fake = CreateEvent("localplayer_changedisguise", true);
+
+    fake.SetBool("disguised", true);
+
+    for (int i = 1; i <= MaxClients; i++)
+    {
+        if (IsClientInGame(i) && !IsFakeClient(i) && IsPlayerAlive(i))
+        {
+            fake.FireToClient(i);
+        }
+    }
+}
+
 public Action Timer_PlayRoundEnds7(Handle ignored)
 {
     SetVariantString("Announcer.RoundEnds7seconds");
@@ -583,8 +892,7 @@ public Action Timer_PlayRoundEnds7(Handle ignored)
     return Plugin_Stop;
 }
 
-void
-RuinKillFeed()
+void RuinKillFeed()
 {
     int killerp, killedp;
     int kill_weapon = MalletGetRandomInt(0, sizeof(weaponList) - 1);
@@ -606,6 +914,9 @@ RuinKillFeed()
         else if (team == 3) blueList.Push(i);
         allList.Push(i);
     }
+
+    if (allList.Length == 0)
+        return;
 
     if (redList.Length < 1 || blueList.Length < 1)
     {
@@ -632,6 +943,7 @@ RuinKillFeed()
     delete allList;
 
     Event fake = CreateEvent("player_death", true);
+
     fake.SetInt("userid",   GetClientUserId(killedp));
     fake.SetInt("attacker", GetClientUserId(killerp));
     fake.SetString("weapon", weaponList[kill_weapon]);
@@ -652,13 +964,14 @@ RuinKillFeed()
     for(int i = 1; i <= MaxClients; i++)
     {
         if (IsClientInGame(i) && !IsFakeClient(i))
+        {
             fake.FireToClient(i);
+        }
     }
 }
 
-void
-SendHudNotificationCustom(const char[] szText,
-                          const char[] szIcon, TFTeam nTeam = TFTeam_Unassigned)
+void SendHudNotificationCustom(const char[] szText,
+                               const char[] szIcon, TFTeam nTeam = TFTeam_Unassigned)
 {
 	BfWrite bf = UserMessageToBfWrite(StartMessageAll("HudNotifyCustom"));
 	bf.WriteString(szText);
@@ -667,8 +980,7 @@ SendHudNotificationCustom(const char[] szText,
 	EndMessage();
 }
 
-void
-ChaosMessage()
+void ChaosMessage()
 {
     int rng = MalletGetRandomInt(0, 28);
 

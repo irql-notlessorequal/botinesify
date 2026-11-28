@@ -32,7 +32,13 @@
 
 #include <tf2>
 #include <tf2_stocks>
+
+#if !defined(NO_MALLET)
 #include <mallet>
+#define __RANDOM_INT MalletGetRandomInt
+#else
+#define __RANDOM_INT GetRandomInt
+#endif
 
 /* No I'm not moving this to another file, fuck you. */
 
@@ -576,7 +582,7 @@ public void OnPluginEnd()
 public Action OnTimerEvent(int handle, any data)
 {
     static int previous;
-    int rng = MalletGetRandomInt(0, 100);
+    int rng = __RANDOM_INT(0, 100);
 
     if (previous == rng)
         return Plugin_Continue;
@@ -615,7 +621,7 @@ public Action OnTimerEvent(int handle, any data)
 void ChaosAnnouncer()
 {
     char voline[64];
-    Format(voline, sizeof(voline), "%s", AnnouncerVO[MalletGetRandomInt(0, sizeof(AnnouncerVO) - 1)]);
+    Format(voline, sizeof(voline), "%s", AnnouncerVO[__RANDOM_INT(0, sizeof(AnnouncerVO) - 1)]);
 
     SetVariantString(voline);
     AcceptEntityInput(FindEntityByClassname(-1, "tf_gamerules"), "PlayVO");
@@ -631,7 +637,7 @@ void ChaosSummon()
 {
     Event fake;
 
-    switch (MalletGetRandomInt(0, 10))
+    switch (__RANDOM_INT(0, 10))
     {
         case 0:
             fake = CreateEvent("pumpkin_lord_summoned", true);
@@ -648,7 +654,7 @@ void ChaosSummon()
         default: return;
     }
 
-    fake.SetInt("level", MalletGetRandomInt(1, (2 << 31)));
+    fake.SetInt("level", __RANDOM_INT(1, (2 << 31)));
 
     for (int client = 1; client <= MaxClients; client++)
     {
@@ -663,7 +669,7 @@ void ChaosPartyChat()
 {
     Event fake = CreateEvent("party_chat", true);
     fake.SetString("steamid", "");
-    fake.SetString("text", tips[MalletGetRandomInt(0, sizeof(tips) - 1)]);
+    fake.SetString("text", tips[__RANDOM_INT(0, sizeof(tips) - 1)]);
     fake.SetInt("type", 1);
 
     for (int client = 1; client <= MaxClients; client++)
@@ -690,41 +696,48 @@ void ChaosReplay()
         "doted upon","thought about","befriended","betrayed","spammed"
     };
 
-    char errorMessage[512];
+    static const char prefix[][] = {
+        "OFFICIAL BOTINES V REPLAY:",
+        "OFFICIAL BOTINES IV REPLAY:"
+    };
 
-    if (MalletGetRandomInt(0, 8) < 1)
+    char errorMessage[512];
+    int prefixIndex = __RANDOM_INT(0, sizeof(prefix) - 1);
+
+    if (__RANDOM_INT(0, 8) < 1)
     {
-        int newlines = MalletGetRandomInt(1, 40);
+        int newlines = __RANDOM_INT(1, 40);
         for (int i = 0; i < newlines; i++)
             StrCat(errorMessage, sizeof(errorMessage), "\n");
     }
 
-    if (MalletGetRandomInt(0, 11) < 1)
+    if (__RANDOM_INT(0, 11) < 1)
     {
         ArrayList playerList = new ArrayList();
         for (int i = 1; i <= MaxClients; i++)
             if (IsClientInGame(i)) playerList.Push(i);
 
-        int victim = playerList.Get(MalletGetRandomInt(0, playerList.Length - 1));
+        int victim = playerList.Get(__RANDOM_INT(0, playerList.Length - 1));
         delete playerList;
 
         char name[MAX_NAME_LENGTH];
         GetClientName(victim, name, sizeof(name));
         Format(errorMessage, sizeof(errorMessage),
-            "%sOFFICIAL BOTINES V REPLAY:\n You know what you did, %s. Botines V remembers. We all do.",
-            errorMessage, name);
+            "%s%s\n You know what you did, %s. Botines V remembers. We all do.",
+            errorMessage, prefix[prefixIndex], name);
     }
     else
     {
         char obj[64];
-        Format(obj, sizeof(obj), "%s", objectiveWord[MalletGetRandomInt(0, sizeof(objectiveWord) - 1)]);
+        Format(obj, sizeof(obj), "%s", objectiveWord[__RANDOM_INT(0, sizeof(objectiveWord) - 1)]);
 
         Format(errorMessage, sizeof(errorMessage),
-            "%sOFFICIAL BOTINES V REPLAY:\nDo you remember? %i %s ago, you %s the enemy's %s!",
+            "%s%s\nDo you remember? %i %s ago, you %s the enemy's %s!",
             errorMessage,
-            MalletGetRandomInt(2, 199),
-            time_unit[MalletGetRandomInt(0, sizeof(time_unit) - 1)],
-            action_word[MalletGetRandomInt(0, sizeof(action_word) - 1)],
+            prefix[prefixIndex],
+            __RANDOM_INT(2, 199),
+            time_unit[__RANDOM_INT(0, sizeof(time_unit) - 1)],
+            action_word[__RANDOM_INT(0, sizeof(action_word) - 1)],
             obj);
     }
 
@@ -773,16 +786,16 @@ void ChaosAchievement()
 
     do
     {
-        client = MalletGetRandomInt(1, MaxClients);
+        client = __RANDOM_INT(1, MaxClients);
     } while (!IsClientInGame(client));
 
-    achievement = MalletGetRandomInt(0, sizeof(ACHIEVMENT_RANGES) - 1);
+    achievement = __RANDOM_INT(0, sizeof(ACHIEVMENT_RANGES) - 1);
     ranges      = ACHIEVMENT_RANGES[achievement];
 
     if (ranges[0] == ranges[1])
         achievement = ranges[0];
     else
-        achievement = MalletGetRandomInt(ranges[0], ranges[1]);
+        achievement = __RANDOM_INT(ranges[0], ranges[1]);
 
     Event fake = CreateEvent("achievement_earned", true);
     
@@ -805,7 +818,7 @@ void ChaosFakeConVar()
     char val[8];
     Format(val, 8, "%d", MalletGetRand32());
 
-    fake.SetString("cvarname", convars[MalletGetRandomInt(0, sizeof(convars) - 1)]);
+    fake.SetString("cvarname", convars[__RANDOM_INT(0, sizeof(convars) - 1)]);
     fake.SetString("cvarvalue", val);
     
     for (int i = 1; i <= MaxClients; i++)
@@ -836,8 +849,8 @@ void ChaosCartSpeed()
 {
     Event fake = CreateEvent("escort_speed", true);
 
-    fake.SetInt("speed",   MalletGetRandomInt(1, 100));
-    fake.SetInt("players", MalletGetRandomInt(1, MaxClients));
+    fake.SetInt("speed",   __RANDOM_INT(1, 100));
+    fake.SetInt("players", __RANDOM_INT(1, MaxClients));
 
     for (int i = 1; i <= MaxClients; i++)
     {
@@ -855,7 +868,7 @@ void ChaosMvMBuyback()
 
     do
     {
-        client = MalletGetRandomInt(1, MaxClients);
+        client = __RANDOM_INT(1, MaxClients);
     } while (!IsClientInGame(client));
 
     fake.SetInt("player", GetClientUserId(client));
@@ -895,12 +908,12 @@ public Action Timer_PlayRoundEnds7(Handle ignored)
 void RuinKillFeed()
 {
     int killerp, killedp;
-    int kill_weapon = MalletGetRandomInt(0, sizeof(weaponList) - 1);
-    int crit = MalletGetRandomInt(0, 2);
-    int isKillstreak = MalletGetRandomInt(1, 5);
+    int kill_weapon = __RANDOM_INT(0, sizeof(weaponList) - 1);
+    int crit = __RANDOM_INT(0, 2);
+    int isKillstreak = __RANDOM_INT(1, 5);
     int duck_streak = 0
-    if (MalletGetRandomInt(0, 10) == 7)
-        duck_streak = MalletGetRandomInt(1, 100);
+    if (__RANDOM_INT(0, 10) == 7)
+        duck_streak = __RANDOM_INT(1, 100);
 
     ArrayList redList  = new ArrayList();
     ArrayList blueList = new ArrayList();
@@ -920,21 +933,21 @@ void RuinKillFeed()
 
     if (redList.Length < 1 || blueList.Length < 1)
     {
-        killerp = allList.Get(MalletGetRandomInt(0, allList.Length - 1));
-        killedp = allList.Get(MalletGetRandomInt(0, allList.Length - 1));
+        killerp = allList.Get(__RANDOM_INT(0, allList.Length - 1));
+        killedp = allList.Get(__RANDOM_INT(0, allList.Length - 1));
     }
     else
     {
-        int killerTeam = MalletGetRandomInt(2, 3);
+        int killerTeam = __RANDOM_INT(2, 3);
         if (killerTeam == 2)
         {
-            killerp = redList.Get(MalletGetRandomInt(0, redList.Length - 1));
-            killedp = blueList.Get(MalletGetRandomInt(0, blueList.Length - 1));
+            killerp = redList.Get(__RANDOM_INT(0, redList.Length - 1));
+            killedp = blueList.Get(__RANDOM_INT(0, blueList.Length - 1));
         }
         else
         {
-            killerp = blueList.Get(MalletGetRandomInt(0, blueList.Length - 1));
-            killedp = redList.Get(MalletGetRandomInt(0, redList.Length - 1));
+            killerp = blueList.Get(__RANDOM_INT(0, blueList.Length - 1));
+            killedp = redList.Get(__RANDOM_INT(0, redList.Length - 1));
         }
     }
 
@@ -956,7 +969,7 @@ void RuinKillFeed()
 
     if (isKillstreak == 3)
     {
-        int killstreak = MalletGetRandomInt(1, 15);
+        int killstreak = __RANDOM_INT(1, 15);
         fake.SetInt("kill_streak_total", killstreak);
         fake.SetInt("kill_streak_wep", killstreak);
     }
@@ -982,14 +995,14 @@ void SendHudNotificationCustom(const char[] szText,
 
 void ChaosMessage()
 {
-    int rng = MalletGetRandomInt(0, 28);
+    int rng = __RANDOM_INT(0, 28);
 
     char msg[128];
     char icon[64];
     char obj[64];
 
-    Format(icon, 64, "%s", iconListEx[MalletGetRandomInt(0, sizeof(iconListEx) - 1)]);
-    Format(obj, 64, "%s", objectiveWord[MalletGetRandomInt(0, sizeof(objectiveWord) - 1)]);
+    Format(icon, 64, "%s", iconListEx[__RANDOM_INT(0, sizeof(iconListEx) - 1)]);
+    Format(obj, 64, "%s", objectiveWord[__RANDOM_INT(0, sizeof(objectiveWord) - 1)]);
 
     switch (rng) {
         case 0:

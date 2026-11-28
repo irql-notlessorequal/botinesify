@@ -568,7 +568,7 @@ public Plugin myinfo =
     name = "Botinesify",
     author = "IRQL_NOT_LESS_OR_EQUAL",
     description = "Inspired by the Botines TF2 Maps by norfolk",
-    version = "2026.05.26",
+    version = "2026.11.28",
     url = "https://github.com/irql-notlessorequal/Botinesify"
 };
 
@@ -784,14 +784,9 @@ void ChaosAchievement()
         {2401, 2412}
     };
 
-    int client;
+    int client = GetRandomClient();
     int achievement;
     int ranges[2];
-
-    do
-    {
-        client = __RANDOM_INT(1, MaxClients);
-    } while (!IsClientInGame(client));
 
     achievement = __RANDOM_INT(0, sizeof(ACHIEVMENT_RANGES) - 1);
     ranges      = ACHIEVMENT_RANGES[achievement];
@@ -867,13 +862,8 @@ void ChaosCartSpeed()
 
 void ChaosMvMBuyback()
 {
-    int client;
+    int client = GetRandomClient();
     Event fake = CreateEvent("player_buyback", true);
-
-    do
-    {
-        client = __RANDOM_INT(1, MaxClients);
-    } while (!IsClientInGame(client));
 
     fake.SetInt("player", GetClientUserId(client));
     fake.SetInt("cost",   __RANDOM_INTEGER);
@@ -1092,4 +1082,27 @@ void ChaosMessage()
     }
 
     SendHudNotificationCustom(msg, icon, TFTeam_Unassigned);
+}
+
+stock int GetRandomClient()
+{
+    int[] clients = new int[MaxClients];
+    int count = 0;
+
+    for (int i = 1; i <= MaxClients; i++)
+    {
+        if (IsClientInGame(i))
+        {
+            clients[count++] = i;
+        }
+    }
+
+    if (count == 0)
+    {
+        return 0;
+    }
+    else
+    {
+        return clients[__RANDOM_INT(0, count - 1)];
+    }
 }

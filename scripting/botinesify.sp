@@ -36,8 +36,12 @@
 #if !defined(NO_MALLET)
 #include <mallet>
 #define __RANDOM_INT MalletGetRandomInt
+#define __RANDOM_INTEGER MalletGetRand32()
+#define __RANDOM_FLOAT MalletGetRandomFloat(true)
 #else
 #define __RANDOM_INT GetRandomInt
+#define __RANDOM_INTEGER GetRandomInt(-cellmax, cellmax)
+#define __RANDOM_FLOAT GetRandomFloat()
 #endif
 
 /* No I'm not moving this to another file, fuck you. */
@@ -816,7 +820,7 @@ void ChaosFakeConVar()
     Event fake = CreateEvent("server_cvar", true);
 
     char val[8];
-    Format(val, 8, "%d", MalletGetRand32());
+    Format(val, 8, "%d", __RANDOM_INTEGER);
 
     fake.SetString("cvarname", convars[__RANDOM_INT(0, sizeof(convars) - 1)]);
     fake.SetString("cvarvalue", val);
@@ -834,7 +838,7 @@ void ChaosCartProgress()
 {
     Event fake = CreateEvent("escort_progress", true);
 
-    fake.SetFloat("progress", view_as<float>(MalletGetRandomFloat(true)));
+    fake.SetFloat("progress", view_as<float>(__RANDOM_FLOAT));
 
     for (int i = 1; i <= MaxClients; i++)
     {
@@ -872,7 +876,7 @@ void ChaosMvMBuyback()
     } while (!IsClientInGame(client));
 
     fake.SetInt("player", GetClientUserId(client));
-    fake.SetInt("cost",   MalletGetRand32());
+    fake.SetInt("cost",   __RANDOM_INTEGER);
 
     for (int i = 1; i <= MaxClients; i++)
     {
@@ -1012,7 +1016,7 @@ void ChaosMessage()
         case 2:
             Format(msg, 128, "Defend our %s!", obj);
         case 3:
-            Format(msg, 128, "Hurry! Their %s is at %f HP!", obj, (view_as<float>(MalletGetRandomFloat(true)) * 100.0));
+            Format(msg, 128, "Hurry! Their %s is at %f HP!", obj, (view_as<float>(__RANDOM_FLOAT) * 100.0));
         case 4: {
             Format(icon, 64, "hud_taunt_hint");
             Format(msg, 128, "Why not take a BOTINES-FIVE-TASTIC screencap?");

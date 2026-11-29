@@ -36,7 +36,7 @@
 #include <sdktools>
 #include <sdkhooks>
 
-#if !defined(NO_MALLET)
+#if defined(MALLET)
 #include <mallet>
 #define __RANDOM_INT MalletGetRandomInt
 #define __RANDOM_INTEGER MalletGetRand32()

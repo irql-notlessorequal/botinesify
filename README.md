@@ -6,9 +6,6 @@ Heavily inspired by [Norfolk](https://tf2maps.net/members/norfolk.17522/)'s year
 
 ## Installation
 
-By default, this plugin expects [Mallet](https://github.com/irql-notlessorequal/Mallet) to be used
-for it's RNG source, you can disable this behaviour by defining the `NO_MALLET=1` define at build time.
-
 The plugin starts doing it's thing the moment it is loaded.
 
 Unload the plugin to stop it.

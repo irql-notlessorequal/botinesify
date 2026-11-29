@@ -33,6 +33,9 @@
 #include <tf2>
 #include <tf2_stocks>
 
+#include <sdktools>
+#include <sdkhooks>
+
 #if !defined(NO_MALLET)
 #include <mallet>
 #define __RANDOM_INT MalletGetRandomInt
@@ -40,7 +43,7 @@
 #define __RANDOM_FLOAT MalletGetRandomFloat(true)
 #else
 #define __RANDOM_INT GetRandomInt
-#define __RANDOM_INTEGER GetRandomInt(-cellmax, cellmax)
+#define __RANDOM_INTEGER GetURandomInt()
 #define __RANDOM_FLOAT GetRandomFloat()
 #endif
 
@@ -528,14 +531,30 @@ static char iconListEx[][] = {
     "ico_notify_highfive"
 };
 
+static const char g_QuirkyThoughts[][] = {
+    "Well, THAT just happened!",
+    "That is SO random!",
+    "Now THAT'S Botines-tacular!",
+    "Hah! That's a great joke!",
+    "I love this map!",
+    "LMAO!",
+    "Erm, awkward!",
+    "Huh, random really DOES equal funny!"
+};
+
 static char convars[][] = {
+    "sv_alltalk",
     "sv_cheats",
     "sv_gravity",
     "sv_accelerate",
     "sv_airaccelerate",
+    "sv_pure",
+    "mp_friendlyfire",
     "mp_timelimit",
-    "host_timescale"
-}
+    "mp_restartgame",
+    "host_timescale",
+    "tf_bot_quota"
+};
 
 static char tips[][] = {
     "Get Botines Bucks by killing enemies, getting achievements, and completing objectives.",
@@ -568,52 +587,57 @@ public Plugin myinfo =
     name = "Botinesify",
     author = "IRQL_NOT_LESS_OR_EQUAL",
     description = "Inspired by the Botines TF2 Maps by norfolk",
-    version = "2026.11.28",
+    version = "2026.11.29",
     url = "https://github.com/irql-notlessorequal/Botinesify"
 };
 
 public void OnPluginStart()
 {
-    timer = CreateTimer(1.0, OnTimerEvent, 0, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
+    timer = CreateTimer(1.0, OnTimerEvent, 0, TIMER_REPEAT);
 }
 
 public void OnPluginEnd()
 {
     if (timer != INVALID_HANDLE)
+    {
         CloseHandle(timer);
+        timer = INVALID_HANDLE;
+    }
 }
 
-public Action OnTimerEvent(int handle, any data)
+public Action OnTimerEvent(Handle handle, any data)
 {
     static int previous;
-    int rng = __RANDOM_INT(0, 100);
+    int rng = __RANDOM_INT(0, 110);
 
-    if (previous == rng)
-        return Plugin_Continue;
-
-    /* Garbage. */
-    if (rng == 0)
-        ChaosAnnouncer();
-    else if (rng == 10)
-        ChaosSummon();
-    else if (rng == 20)
-        ChaosMessage();
-    else if (rng == 30)
-        ChaosPartyChat();
-    else if (rng == 40)
-        ChaosReplay();
-    else if (rng == 50)
-        ChaosAchievement();
-    else if (rng == 60)
-        ChaosFakeConVar();
-    else if (rng == 70)
-        ChaosCartProgress();
-    else if (rng == 80)
-        ChaosCartSpeed();
-    else if (rng == 90)
-        ChaosMvMBuyback();
-    else if (rng == 100)
-        ChaosSpyDisguise();
+    if (rng != previous)
+    {
+        /* Garbage. */
+        if (rng == 0)
+            ChaosAnnouncer();
+        else if (rng == 10)
+            ChaosSummon();
+        else if (rng == 20)
+            ChaosMessage();
+        else if (rng == 30)
+            ChaosPartyChat();
+        else if (rng == 40)
+            ChaosReplay();
+        else if (rng == 50)
+            ChaosAchievement();
+        else if (rng == 60)
+            ChaosFakeConVar();
+        else if (rng == 70)
+            ChaosCartProgress();
+        else if (rng == 80)
+            ChaosCartSpeed();
+        else if (rng == 90)
+            ChaosMvMBuyback();
+        else if (rng == 100)
+            ChaosSpyDisguise();
+        else if (rng == 110)
+            ChaosGaslight();
+    }
         
     /* Always do this. */
     RuinKillFeed();
@@ -628,12 +652,15 @@ void ChaosAnnouncer()
     Format(voline, sizeof(voline), "%s", AnnouncerVO[__RANDOM_INT(0, sizeof(AnnouncerVO) - 1)]);
 
     SetVariantString(voline);
-    AcceptEntityInput(FindEntityByClassname(-1, "tf_gamerules"), "PlayVO");
+
+    int gamerules = FindEntityByClassname(-1, "tf_gamerules");
+    if (gamerules != -1)
+        AcceptEntityInput(gamerules, "PlayVO");
 
     /* Please laugh. */
     if (strcmp(voline, "Announcer.RoundEnds6seconds") == 0)
     {
-        CreateTimer(1.0, Timer_PlayRoundEnds7);
+        CreateTimer(1.0, Timer_PlayRoundEnds7, 0, TIMER_FLAG_NO_MAPCHANGE);
     }
 }
 
@@ -658,7 +685,7 @@ void ChaosSummon()
         default: return;
     }
 
-    fake.SetInt("level", __RANDOM_INT(1, (2 << 31)));
+    fake.SetInt("level", __RANDOM_INT(1, 32767));
 
     for (int client = 1; client <= MaxClients; client++)
     {
@@ -667,6 +694,8 @@ void ChaosSummon()
             fake.FireToClient(client);
         }
     }
+
+    fake.Cancel();
 }
 
 void ChaosPartyChat()
@@ -683,6 +712,8 @@ void ChaosPartyChat()
             fake.FireToClient(client);
         }
     }
+
+    fake.Cancel();
 }
 
 void ChaosReplay()
@@ -715,14 +746,14 @@ void ChaosReplay()
             StrCat(errorMessage, sizeof(errorMessage), "\n");
     }
 
-    if (__RANDOM_INT(0, 11) < 1)
-    {
-        ArrayList playerList = new ArrayList();
-        for (int i = 1; i <= MaxClients; i++)
-            if (IsClientInGame(i)) playerList.Push(i);
+    ArrayList playerList = new ArrayList();
+    for (int i = 1; i <= MaxClients; i++)
+        if (IsClientInGame(i)) playerList.Push(i);
 
+    bool namePlayer = playerList.Length > 0 && __RANDOM_INT(0, 11) < 1;
+    if (namePlayer)
+    {
         int victim = playerList.Get(__RANDOM_INT(0, playerList.Length - 1));
-        delete playerList;
 
         char name[MAX_NAME_LENGTH];
         GetClientName(victim, name, sizeof(name));
@@ -745,6 +776,8 @@ void ChaosReplay()
             obj);
     }
 
+    delete playerList;
+
     Event fake = CreateEvent("replay_servererror", true);
     fake.SetString("error", errorMessage);
 
@@ -755,7 +788,7 @@ void ChaosReplay()
             fake.FireToClient(i);
         }
     }
-        
+
     fake.Cancel();
 }
 
@@ -785,28 +818,33 @@ void ChaosAchievement()
     };
 
     int client = GetRandomClient();
-    int achievement;
-    int ranges[2];
-
-    achievement = __RANDOM_INT(0, sizeof(ACHIEVMENT_RANGES) - 1);
-    ranges      = ACHIEVMENT_RANGES[achievement];
-
-    if (ranges[0] == ranges[1])
-        achievement = ranges[0];
-    else
-        achievement = __RANDOM_INT(ranges[0], ranges[1]);
-
-    Event fake = CreateEvent("achievement_earned", true);
-    
-    fake.SetInt("player",      GetClientUserId(client));
-    fake.SetInt("achievement", achievement);
-
-    for (int i = 1; i <= MaxClients; i++)
+    if (client != 0)
     {
-        if (IsClientInGame(i) && !IsFakeClient(i))
+        int achievement;
+        int ranges[2];
+
+        achievement = __RANDOM_INT(0, sizeof(ACHIEVMENT_RANGES) - 1);
+        ranges      = ACHIEVMENT_RANGES[achievement];
+
+        if (ranges[0] == ranges[1])
+            achievement = ranges[0];
+        else
+            achievement = __RANDOM_INT(ranges[0], ranges[1]);
+
+        Event fake = CreateEvent("achievement_earned", true);
+        
+        fake.SetInt("player",      client);
+        fake.SetInt("achievement", achievement);
+
+        for (int i = 1; i <= MaxClients; i++)
         {
-            fake.FireToClient(i);
+            if (IsClientInGame(i) && !IsFakeClient(i))
+            {
+                fake.FireToClient(i);
+            }
         }
+
+        fake.Cancel();
     }
 }
 
@@ -814,8 +852,8 @@ void ChaosFakeConVar()
 {
     Event fake = CreateEvent("server_cvar", true);
 
-    char val[8];
-    Format(val, 8, "%d", __RANDOM_INTEGER);
+    char val[12];
+    Format(val, sizeof(val), "%d", __RANDOM_INTEGER);
 
     fake.SetString("cvarname", convars[__RANDOM_INT(0, sizeof(convars) - 1)]);
     fake.SetString("cvarvalue", val);
@@ -827,6 +865,8 @@ void ChaosFakeConVar()
             fake.FireToClient(i);
         }
     }
+
+    fake.Cancel();
 }
 
 void ChaosCartProgress()
@@ -842,6 +882,8 @@ void ChaosCartProgress()
             fake.FireToClient(i);
         }
     }
+
+    fake.Cancel();
 }
 
 void ChaosCartSpeed()
@@ -858,22 +900,29 @@ void ChaosCartSpeed()
             fake.FireToClient(i);
         }
     }
+
+    fake.Cancel();
 }
 
 void ChaosMvMBuyback()
 {
     int client = GetRandomClient();
-    Event fake = CreateEvent("player_buyback", true);
-
-    fake.SetInt("player", GetClientUserId(client));
-    fake.SetInt("cost",   __RANDOM_INTEGER);
-
-    for (int i = 1; i <= MaxClients; i++)
+    if (client != 0)
     {
-        if (IsClientInGame(i) && !IsFakeClient(i))
+        Event fake = CreateEvent("player_buyback", true);
+
+        fake.SetInt("player", client);
+        fake.SetInt("cost",   __RANDOM_INT(-32767, 32767));
+
+        for (int i = 1; i <= MaxClients; i++)
         {
-            fake.FireToClient(i);
+            if (IsClientInGame(i) && !IsFakeClient(i))
+            {
+                fake.FireToClient(i);
+            }
         }
+
+        fake.Cancel();
     }
 }
 
@@ -890,12 +939,16 @@ void ChaosSpyDisguise()
             fake.FireToClient(i);
         }
     }
+
+    fake.Cancel();
 }
 
 public Action Timer_PlayRoundEnds7(Handle ignored)
 {
     SetVariantString("Announcer.RoundEnds7seconds");
-    AcceptEntityInput(FindEntityByClassname(-1, "tf_gamerules"), "PlayVO");
+    int gamerules = FindEntityByClassname(-1, "tf_gamerules");
+    if (gamerules != -1)
+        AcceptEntityInput(gamerules, "PlayVO");
     return Plugin_Stop;
 }
 
@@ -905,7 +958,7 @@ void RuinKillFeed()
     int kill_weapon = __RANDOM_INT(0, sizeof(weaponList) - 1);
     int crit = __RANDOM_INT(0, 2);
     int isKillstreak = __RANDOM_INT(1, 5);
-    int duck_streak = 0
+    int duck_streak = 0;
     if (__RANDOM_INT(0, 10) == 7)
         duck_streak = __RANDOM_INT(1, 100);
 
@@ -923,7 +976,12 @@ void RuinKillFeed()
     }
 
     if (allList.Length == 0)
+    {
+        delete redList;
+        delete blueList;
+        delete allList;
         return;
+    }
 
     if (redList.Length < 1 || blueList.Length < 1)
     {
@@ -975,6 +1033,8 @@ void RuinKillFeed()
             fake.FireToClient(i);
         }
     }
+
+    fake.Cancel();
 }
 
 void SendHudNotificationCustom(const char[] szText,
@@ -1082,6 +1142,46 @@ void ChaosMessage()
     }
 
     SendHudNotificationCustom(msg, icon, TFTeam_Unassigned);
+}
+
+void ChaosGaslight()
+{
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsClientInGame(client))
+        {
+            int type = __RANDOM_INT(0, 10);
+            switch (type)
+            {
+                case 3:
+                {
+                    EmitGameSoundToClient(client, "Jumpscare.Spy");
+                }
+
+                case 5:
+                {
+                    EmitGameSoundToClient(client, "Jumpscare.Alert");
+                }
+
+                case 7:
+                {
+                    char playerName[MAX_NAME_LENGTH];
+                    GetClientName(client, playerName, sizeof(playerName));
+                    int randomIndex = __RANDOM_INT(0, sizeof(g_QuirkyThoughts) - 1);
+                    PrintToChat(client, "\x07CAC6CF%s's thoughts\x01 :  %s", playerName, g_QuirkyThoughts[randomIndex]);
+                }
+
+                case 9:
+                {
+                    if (IsPlayerAlive(client))
+                    {
+                        SDKHooks_TakeDamage(client, 0, 0, 999999.0, DMG_GENERIC, -1, NULL_VECTOR, NULL_VECTOR);
+                        PrintCenterText(client, "Uh oh! You died of Botines Disease.");
+                    }
+                }
+            }
+        }
+    }
 }
 
 stock int GetRandomClient()
